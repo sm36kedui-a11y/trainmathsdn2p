@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Train Math SD Negeri 2 Peninjoan</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+            background-color: #e8f5e9;
+        }
+        .container {
+            max-width: 450px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #2e7d32;
+            font-size: 1.6em;
+            margin-bottom: 10px;
+        }
+        .header {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+        /* --- Tombol Menu --- */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .menu-button {
+            background-color: #00796b;
+            color: white;
+            padding: 15px 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .menu-button:hover {
+            background-color: #004d40;
+        }
+        /* --- Tali Tambang Visualisasi --- */
+        #arena-tali {
+            width: 100%;
+            height: 30px;
+            background-color: #f1f1f1;
+            border: 2px solid #ccc;
+            border-radius: 5px;
+            margin: 20px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        #tali-marker {
+            width: 10px;
+            height: 26px;
+            background-color: #e53935;
+            border-radius: 3px;
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            transition: left 0.3s ease-out;
+        }
+        .garis-tengah {
+            position: absolute;
+            height: 100%;
+            width: 2px;
+            background-color: #000;
+        }
+        
+        /* --- Soal & Input --- */
+        .soal {
+            font-size: 2.5em;
+            margin: 15px 0;
+            color: #388e3c;
+        }
+        input[type="number"] {
+            padding: 12px;
+            font-size: 1.4em;
+            width: 80%;
+            margin-bottom: 20px;
+            border: 3px solid #b2dfdb;
+            border-radius: 8px;
+            text-align: center;
+            outline: none;
+        }
+        .feedback {
+            margin-top: 10px;
+            font-weight: bold;
+            min-height: 20px;
+        }
+        #strike-info {
+            font-size: 1.1em;
+            color: #333;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Train Math SD Negeri 2 Peninjoan</h1>
+    <div id="app-view">
+        </div>
+</div>
+
+<script>
+    const BATAS_MENANG = 100;
+    const TARIKAN_BENAR = 10;
+    const DORONGAN_SALAH = 10;
+    const STRIKE_UNTUK_BINTANG = 10;
+
+    let operasiPilihan; // Menyimpan operasi yang dipilih oleh siswa
+    let posisiTali = 0;
+    let skorBenarTotal = 0;
+    let strikeCount = 0;
+    let bintangCount = 0;
+    let waktuMulai;
+    let soalSaatIni;
+
+    const appView = document.getElementById('app-view');
+
+    // --- FUNGSI PEMBUAT SOAL BERDASARKAN PILIHAN ---
+    function buatSoalAcak(operasi) {
+        let soalTeks = '';
+        let jawabanBenar = 0;
+
+        if (operasi === 'tambah') {
+            const angka1 = Math.floor(Math.random() * 50) + 1;
+            const angka2 = Math.floor(Math.random() * 50) + 1;
+            soalTeks = `${angka1} + ${angka2}`;
+            jawabanBenar = angka1 + angka2;
+        } else if (operasi === 'kurang') {
+            const angkaBesar = Math.floor(Math.random() * 50) + 20;
+            const angkaKecil = Math.floor(Math.random() * 15) + 1;
+            soalTeks = `${angkaBesar} - ${angkaKecil}`;
+            jawabanBenar = angkaBesar - angkaKecil;
+        } else if (operasi === 'kali') {
+            const angka1 = Math.floor(Math.random() * 9) + 2;
+            const angka2 = Math.floor(Math.random() * 9) + 2;
+            soalTeks = `${angka1} x ${angka2}`;
+            jawabanBenar = angka1 * angka2;
+        } else if (operasi === 'bagi') {
+            const hasil = Math.floor(Math.random() * 9) + 2;
+            const pembagi = Math.floor(Math.random() * 9) + 2;
+            const angkaBesar = hasil * pembagi;
+            soalTeks = `${angkaBesar} : ${pembagi}`;
+            jawabanBenar = hasil;
+        } else if (operasi === 'pangkat') {
+            const basis = Math.floor(Math.random() * 8) + 3;
+            soalTeks = `${basis}²`;
+            jawabanBenar = basis * basis;
+        }
+
+        return {
+            soal: soalTeks,
+            jawabanBenar: jawabanBenar
+        };
+    }
+
+    // --- FUNGSI TAMPILAN ---
+
+    function tampilkanMenu() {
+        appView.innerHTML = `
+            <h2>Pilih Jenis Latihan</h2>
+            <p class="header">Kelas 1-2 disarankan: Penjumlahan dan Pengurangan</p>
+            <div class="menu-grid">
+                <button class="menu-button" onclick="mulaiGame('tambah')">Penjumlahan (+)</button>
+                <button class="menu-button" onclick="mulaiGame('kurang')">Pengurangan (-)</button>
+                <button class="menu-button" onclick="mulaiGame('kali')">Perkalian (x)</button>
+                <button class="menu-button" onclick="mulaiGame('bagi')">Pembagian (:)</button>
+                <button class="menu-button" onclick="mulaiGame('pangkat')">Pangkat 2 (²)</button>
+            </div>
+        `;
+    }
+
+    function tampilkanGame() {
+        appView.innerHTML = `
+            <p class="header">Latihan: ${operasiPilihan.toUpperCase()}</p>
+            <p class="header">Target: Tarik Tali ke Kanan Hingga Menang</p>
+
+            <div id="arena-tali">
+                <div class="garis-tengah"></div>
+                <div id="tali-marker"></div>
+            </div>
+
+            <div class="soal" id="soal-saat-ini">... = ?</div>
+            <input type="number" id="jawaban" placeholder="Masukkan Jawaban" autofocus>
+            <button onclick="cekJawaban()">Tarik!</button>
+            
+            <div class="feedback" id="feedback"></div>
+            <p class="header" id="strike-info"></p>
+        `;
+        
+        // Atur ulang variabel global
+        posisiTali = 0;
+        skorBenarTotal = 0;
+        strikeCount = 0;
+        bintangCount = 0;
+        waktuMulai = new Date().getTime(); 
+        
+        tampilkanSoal();
+    }
+
+    function tampilkanHasil(menang) {
+        const waktuSelesai = new Date().getTime();
+        const waktuTotal = Math.round((waktuSelesai - waktuMulai) / 1000);
+        
+        let hasilHTML = `
+            <h2 style="color: ${menang ? '#4caf50' : '#f44336'};">${menang ? 'ANDA MENANG! 🏆' : 'ANDA KALAH. 💔'}</h2>
+            <p>Anda bermain selama ${waktuTotal} detik.</p>
+            <p>Total jawaban benar: **${skorBenarTotal}**</p>
+            <p>Total Bintang terkumpul: **${bintangCount}** ⭐</p>
+            <button class="menu-button" onclick="tampilkanMenu()">Main Lagi & Pilih Operasi</button>
+        `;
+        appView.innerHTML = hasilHTML;
+    }
+    
+    // --- FUNGSI KONTROL GAME ---
+
+    function mulaiGame(operasi) {
+        operasiPilihan = operasi;
+        tampilkanGame();
+    }
+
+    function tampilkanSoal() {
+        soalSaatIni = buatSoalAcak(operasiPilihan);
+        document.getElementById('soal-saat-ini').textContent = soalSaatIni.soal + ' = ?';
+        document.getElementById('jawaban').value = '';
+        document.getElementById('jawaban').focus();
+        updateStrikeInfo();
+        updateVisualTali();
+    }
+
+    function updateStrikeInfo() {
+        const bintangDisplay = '⭐'.repeat(bintangCount);
+        const strikeInfoElement = document.getElementById('strike-info');
+        if (strikeInfoElement) {
+            strikeInfoElement.innerHTML = `Streak Benar: **${strikeCount}** | Bintang: **${bintangDisplay}**`;
+        }
+    }
+
+    function updateVisualTali() {
+        const marker = document.getElementById('tali-marker');
+        if (marker) {
+            marker.style.left = `calc(50% + ${posisiTali}px)`;
+            marker.style.backgroundColor = (posisiTali > 50) ? '#4caf50' : (posisiTali < -50 ? '#f44336' : '#e53935');
+        }
+    }
+    
+    function cekStatusPermainan() {
+        if (posisiTali >= BATAS_MENANG) {
+            tampilkanHasil(true);
+            return true;
+        } else if (posisiTali <= -BATAS_MENANG) {
+            tampilkanHasil(false);
+            return true;
+        }
+        return false;
+    }
+
+    function cekJawaban() {
+        const inputJawaban = document.getElementById('jawaban');
+        const feedback = document.getElementById('feedback');
+        
+        const jawabanSiswa = parseInt(inputJawaban.value);
+        if (isNaN(jawabanSiswa)) {
+            feedback.textContent = "Masukkan angka!";
+            inputJawaban.focus();
+            return;
+        }
+
+        if (jawabanSiswa === soalSaatIni.jawabanBenar) {
+            posisiTali = Math.min(posisiTali + TARIKAN_BENAR, BATAS_MENANG);
+            skorBenarTotal++;
+            strikeCount++;
+            
+            if (strikeCount >= STRIKE_UNTUK_BINTANG) {
+                bintangCount++;
+                strikeCount = 0;
+                feedback.textContent = `BENAR! ⭐ Dapat 1 Bintang! Tali maju.`;
+            } else {
+                feedback.textContent = "BENAR! Tali berhasil ditarik. Terus! 💪";
+            }
+            feedback.style.color = '#4caf50';
+
+        } else {
+            posisiTali = Math.max(posisiTali - DORONGAN_SALAH, -BATAS_MENANG);
+            const jawabanBenarTadi = soalSaatIni.jawabanBenar;
+            strikeCount = 0;
+            feedback.textContent = `SALAH! Jawaban benar: ${jawabanBenarTadi}. Tali mundur. 😥`;
+            feedback.style.color = '#f44336';
+        }
+
+        if (!cekStatusPermainan()) {
+            tampilkanSoal();
+        }
+    }
+
+    // --- INISIALISASI APLIKASI ---
+    window.onload = tampilkanMenu;
+</script>
+</html>
